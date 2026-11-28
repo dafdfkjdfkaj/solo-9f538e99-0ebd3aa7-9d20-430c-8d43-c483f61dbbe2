@@ -41,17 +41,42 @@ class RtpPacket:
     timestamp: int
     ssrc: int
     payload: bytes
+    marker: int = 0
+    padding: int = 0
+    extension: int = 0
+    csrc_count: int = 0
 
     def encode(self) -> bytes:
+        b0 = (
+            (self.version << 6)
+            | ((self.padding & 1) << 5)
+            | ((self.extension & 1) << 4)
+            | (self.csrc_count & 0x0F)
+        )
+        b1 = ((self.marker & 1) << 7) | (self.payload_type & 0x7F)
         header = struct.pack(
             "!BBHII",
-            (self.version << 6),  # V=2, no padding/extension/CC/Marker
-            self.payload_type & 0x7F,
+            b0,
+            b1,
             self.seq & SEQ_MASK,
             self.timestamp & 0xFFFFFFFF,
             self.ssrc & 0xFFFFFFFF,
         )
         return header + self.payload
+
+    def header_dict(self) -> dict:
+        """The full on-wire RTP header as actually observed by the receiver."""
+        return {
+            "version": self.version,
+            "padding": self.padding,
+            "extension": self.extension,
+            "csrc_count": self.csrc_count,
+            "marker": self.marker,
+            "payload_type": self.payload_type,
+            "sequence_number": self.seq,
+            "timestamp": self.timestamp,
+            "ssrc": self.ssrc,
+        }
 
 
 def parse_rtp(data: bytes) -> RtpPacket:
@@ -68,6 +93,10 @@ def parse_rtp(data: bytes) -> RtpPacket:
         timestamp=ts,
         ssrc=ssrc,
         payload=data[RTP_HEADER_LEN:],
+        marker=(b1 >> 7) & 1,
+        padding=(b0 >> 5) & 1,
+        extension=(b0 >> 4) & 1,
+        csrc_count=b0 & 0x0F,
     )
 
 
@@ -117,6 +146,22 @@ def seq_diff(a: int, b: int) -> int:
     d = (a - b) & SEQ_MASK
     if d >= SEQ_MOD // 2:
         d -= SEQ_MOD
+    return d
+
+
+TS_MOD = 1 << 32
+TS_MASK = TS_MOD - 1
+
+
+def ts_add(ts: int, delta: int) -> int:
+    return (ts + delta) & TS_MASK
+
+
+def ts_diff(a: int, b: int) -> int:
+    """Signed forward distance between two 32-bit RTP timestamps."""
+    d = (a - b) & TS_MASK
+    if d >= TS_MOD // 2:
+        d -= TS_MOD
     return d
 
 

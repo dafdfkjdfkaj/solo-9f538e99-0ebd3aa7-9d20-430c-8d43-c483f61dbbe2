@@ -1,0 +1,15 @@
+{
+  "old_sender": {
+    "ssrc": 12648430,
+    "start_seq": 65533,
+    "start_timestamp": 4294967000
+  },
+  "new_sender": {
+    "ssrc": 25263450,
+    "start_seq": 7,
+    "start_timestamp": 12345
+  },
+  "old_group_fault": {"drop_offset": 3, "delay_ms": 0},
+  "old_answer_after_switch_ms": 60,
+  "proxy_retain_bytes": 64
+}

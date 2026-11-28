@@ -1,0 +1,19 @@
+{
+  "old_sender": {
+    "ssrc": 12648430,
+    "start_seq": 100,
+    "start_timestamp": 16000,
+    "media_port": 31001,
+    "feedback_port": 31002
+  },
+  "new_sender": {
+    "ssrc": 25263450,
+    "start_seq": 50000,
+    "start_timestamp": 900000,
+    "media_port": 31003,
+    "feedback_port": 31004
+  },
+  "old_group_fault": {"drop_offset": 3, "delay_ms": 0},
+  "old_answer_after_switch_ms": 60,
+  "proxy_retain_bytes": 64
+}
